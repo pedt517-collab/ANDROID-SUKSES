@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated gateway operator profile and active device identifier",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional Google display name"
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional Google account email"
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "21-character NanoId device identifier"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "createdAt", "updatedAt"]
+    },
+    "SyncedMessage": {
+      "title": "SyncedMessage",
+      "description": "SMS/MMS gateway message record synced for backup and cross-device visibility",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the message owner"
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Normalized recipient or sender phone number"
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text"
+        },
+        "state": {
+          "type": "string",
+          "enum": ["Pending", "Processed", "Sent", "Delivered", "Failed", "Cancelled"],
+          "description": "Current processing state of the message"
+        },
+        "source": {
+          "type": "string",
+          "description": "Origin of the message (local, ui, inbox, cloud)"
+        },
+        "type": {
+          "type": "string",
+          "description": "Message transport type (SMS, MMS, DATA)"
+        },
+        "simNumber": {
+          "type": "integer",
+          "description": "Optional 1-based SIM slot index"
+        },
+        "error": {
+          "type": "string",
+          "description": "Optional failure diagnostic reason"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "phoneNumber", "text", "state", "source", "type", "createdAt", "updatedAt"]
+    },
+    "SyncedWebhook": {
+      "title": "SyncedWebhook",
+      "description": "Webhook registration synced per authenticated user",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the webhook owner"
+        },
+        "url": {
+          "type": "string",
+          "description": "HTTPS webhook callback URL"
+        },
+        "event": {
+          "type": "string",
+          "description": "Gateway event name"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "url", "event", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document isolated by Firebase Auth UID"
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SyncedMessage" },
+      "description": "Per-user synced SMS gateway messages"
+    },
+    "/users/{userId}/webhooks/{webhookId}": {
+      "schema": { "$ref": "#/entities/SyncedWebhook" },
+      "description": "Per-user synced webhook endpoints"
+    }
+  }
+}

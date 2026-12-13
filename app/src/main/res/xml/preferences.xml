@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory
+        app:title="@string/settings_category_general"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="general.autostart"
+            app:title="@string/settings_autostart_title"
+            app:summary="@string/settings_autostart_summary"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/settings_category_local"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="local_server.enabled"
+            app:title="@string/settings_local_enabled_title"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="local_server.port"
+            app:title="@string/settings_local_port_title"
+            app:defaultValue="8080"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="local_server.username"
+            app:title="@string/settings_local_username_title"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="local_server.password"
+            app:title="@string/settings_local_password_title"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/settings_category_cloud"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="cloud_server.enabled"
+            app:title="@string/settings_cloud_enabled_title"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="cloud_server.api_url"
+            app:title="@string/settings_cloud_url_title"
+            app:defaultValue="https://api.sms-gate.app/3rdparty/v1"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/settings_category_messages"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="messages.delivery_report"
+            app:title="@string/settings_delivery_report_title"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="messages.sim_slot"
+            app:title="@string/settings_sim_slot_title"
+            app:defaultValue="1"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="messages.limit_per_30min"
+            app:title="@string/settings_rate_limit_title"
+            app:defaultValue="0"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        app:title="@string/settings_category_ping"
+        app:iconSpaceReserved="false">
+        <EditTextPreference
+            app:key="ping.interval_seconds"
+            app:title="@string/settings_ping_interval_title"
+            app:defaultValue="0"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="webhooks.retry_count"
+            app:title="@string/settings_webhooks_retry_title"
+            app:defaultValue="3"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
+             (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 1 && data.phoneNumber.size() <= 64 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+             data.state in ['Pending', 'Processed', 'Sent', 'Delivered', 'Failed', 'Cancelled'] &&
+             data.source is string && data.source.size() >= 1 && data.source.size() <= 32 &&
+             data.type is string && data.type.size() >= 1 && data.type.size() <= 16 &&
+             (!('simNumber' in data) || (data.simNumber is int && data.simNumber >= 1 && data.simNumber <= 8)) &&
+             (!('error' in data) || (data.error is string && data.error.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWebhook(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.url is string && data.url.size() >= 1 && data.url.size() <= 500 &&
+             data.event is string && data.event.size() >= 1 && data.event.size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'deviceId', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'deviceId', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['userId', 'phoneNumber', 'text', 'state', 'source', 'type', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'phoneNumber', 'text', 'state', 'source', 'type', 'simNumber', 'error', 'createdAt', 'updatedAt']) &&
+                         isValidMessage(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         isValidMessage(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().state in ['Pending', 'Processed', 'Sent'] &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['state', 'error', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /webhooks/{webhookId} {
+        allow get: if isOwner(userId) && isValidId(webhookId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(webhookId) &&
+                         incoming().keys().hasAll(['userId', 'url', 'event', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'url', 'event', 'createdAt', 'updatedAt']) &&
+                         isValidWebhook(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(webhookId) &&
+                         isValidWebhook(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['url', 'event', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(webhookId);
+      }
+    }
+  }
+}

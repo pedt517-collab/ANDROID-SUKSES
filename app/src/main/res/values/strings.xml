@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sukses SMS</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_messages">Messages</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="gateway_status_running">Gateway Running</string>
+    <string name="gateway_status_stopped">Gateway Stopped</string>
+    <string name="start_service">Start Service</string>
+    <string name="stop_service">Stop Service</string>
+    <string name="send_test_sms">Send Test SMS</string>
+
+    <string name="local_server">Local Server</string>
+    <string name="cloud_server">Cloud Server</string>
+    <string name="enabled">Enabled</string>
+    <string name="disabled">Disabled</string>
+    <string name="local_ip_label">Local Endpoint</string>
+    <string name="device_id_label">Device ID</string>
+    <string name="username_label">Username</string>
+    <string name="password_label">Password</string>
+    <string name="copy">Copy</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="open_api_docs">API Docs</string>
+    <string name="network_unavailable">No network interface</string>
+
+    <string name="messages_empty">No messages yet.\nSend a test SMS or POST to /message on the local server.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_pending">Pending</string>
+    <string name="filter_sent">Sent</string>
+    <string name="filter_delivered">Delivered</string>
+    <string name="filter_failed">Failed</string>
+
+    <string name="dialog_send_sms_title">Send SMS</string>
+    <string name="hint_phone_number">Phone Number (e.g. +19162255887)</string>
+    <string name="hint_message_text">Message Text</string>
+    <string name="action_send">Send</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="error_invalid_phone">Enter a valid phone number</string>
+    <string name="error_empty_message">Message text cannot be empty</string>
+    <string name="message_queued">Message queued for sending</string>
+
+    <string name="settings_category_general">General</string>
+    <string name="settings_autostart_title">Start on Boot</string>
+    <string name="settings_autostart_summary">Automatically start gateway when device boots</string>
+    <string name="settings_category_local">Local Server</string>
+    <string name="settings_local_enabled_title">Enable Local Server</string>
+    <string name="settings_local_port_title">Server Port</string>
+    <string name="settings_local_username_title">Username</string>
+    <string name="settings_local_password_title">Password</string>
+    <string name="settings_category_cloud">Cloud Server</string>
+    <string name="settings_cloud_enabled_title">Enable Cloud Server</string>
+    <string name="settings_cloud_url_title">API URL</string>
+    <string name="settings_category_messages">Messages</string>
+    <string name="settings_delivery_report_title">Request Delivery Reports</string>
+    <string name="settings_sim_slot_title">Default SIM Slot</string>
+    <string name="settings_rate_limit_title">Send Rate Limit (per 30 min)</string>
+    <string name="settings_category_ping">Health &amp; Ping</string>
+    <string name="settings_ping_interval_title">Ping Interval (seconds)</string>
+    <string name="settings_webhooks_retry_title">Webhook Retry Count</string>
+
+    <string name="notification_channel_gateway">SMS Gateway Service</string>
+    <string name="notification_channel_ping">Ping Service</string>
+    <string name="notification_gateway_title">SMS Gateway Active</string>
+    <string name="notification_gateway_text">Listening on port %1$d</string>
+    <string name="notification_cloud_text">Cloud gateway connected</string>
+    <string name="notification_ping_text">Periodic health check active</string>
+
+    <string name="permissions_required">SMS and Phone permissions are needed to send and track SMS messages.</string>
+    <string name="grant_permissions">Grant Permissions</string>
+
+    <string name="auth_subtitle">Sign in with Google to sync your SMS gateway messages and webhooks securely to Cloud Firestore.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="signed_in_as">Signed in as %1$s</string>
+</resources>
