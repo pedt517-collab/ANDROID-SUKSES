@@ -2,6 +2,7 @@ package me.capcom.smsgateway.modules.firebase
 
 import android.content.Context
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import me.capcom.smsgateway.R
@@ -22,30 +24,41 @@ import me.capcom.smsgateway.data.entities.ProcessingState
 import me.capcom.smsgateway.data.entities.WebhookEntity
 
 class FirestoreSyncRepository(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val db: FirebaseFirestore?,
+    private val auth: FirebaseAuth? = null
 ) {
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        if (FirebaseApp.getApps(context.applicationContext).isNotEmpty()) {
+            FirebaseFirestore.getInstance(
+                context.applicationContext.getString(R.string.firestore_database_id)
+            )
+        } else {
+            null
+        },
+        if (FirebaseApp.getApps(context.applicationContext).isNotEmpty()) {
+            Firebase.auth
+        } else {
+            null
+        }
     )
 
     private fun requireUserId(): String {
-        val uid = auth.currentUser?.uid
+        val uid = auth?.currentUser?.uid
         require(!uid.isNullOrBlank()) { "User must be signed in with Google before accessing Firestore." }
         return uid
     }
 
-    fun currentUserIdOrNull(): String? = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+    fun currentUserIdOrNull(): String? = auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
 
     suspend fun ensureUserProfile(deviceId: String): Result<Unit> {
+        val firestore = db ?: return Result.success(Unit)
+        val firebaseAuth = auth ?: return Result.success(Unit)
         var docPath = "users/unauthenticated"
         return try {
-            val user = auth.currentUser ?: error("User must be signed in with Google before accessing Firestore.")
+            val user = firebaseAuth.currentUser ?: error("User must be signed in with Google before accessing Firestore.")
             val uid = user.uid
             require(uid.isNotBlank()) { "Blank UID" }
-            val docRef = db.collection("users").document(uid)
+            val docRef = firestore.collection("users").document(uid)
             docPath = docRef.path
             val snapshot = docRef.get().await()
             val commonFields = mapOf<String, Any?>(
@@ -73,41 +86,46 @@ class FirestoreSyncRepository(
         }
     }
 
-    fun observeMessages(userId: String): Flow<List<SyncedMessage>> = flow {
-        require(userId.isNotBlank()) { "userId must not be blank" }
-        val path = "users/$userId/messages"
-        emitAll(
-            db.collection("users").document(userId).collection("messages")
-                .snapshots()
-                .map { snapshot ->
-                    snapshot.toObjects(
-                        SyncedMessage::class.java,
-                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                    )
-                }
-                .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
-                    if (firestoreError == null && error is CancellationException) throw error
-                    val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == userId) {
-                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+    fun observeMessages(userId: String): Flow<List<SyncedMessage>> {
+        val firestore = db ?: return flowOf(emptyList())
+        val firebaseAuth = auth ?: return flowOf(emptyList())
+        return flow {
+            require(userId.isNotBlank()) { "userId must not be blank" }
+            val path = "users/$userId/messages"
+            emitAll(
+                firestore.collection("users").document(userId).collection("messages")
+                    .snapshots()
+                    .map { snapshot ->
+                        snapshot.toObjects(
+                            SyncedMessage::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
                     }
-                    throw error
-                }
-        )
+                    .catch { error ->
+                        val firestoreError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (firestoreError == null && error is CancellationException) throw error
+                        val exceptionToLog = firestoreError ?: (error as? Exception)
+                        if (exceptionToLog != null && firebaseAuth.currentUser?.uid == userId) {
+                            handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                        }
+                        throw error
+                    }
+            )
+        }
     }
 
     suspend fun upsertMessage(entity: MessageEntity): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/messages/${entity.id}"
+        val firestore = db ?: return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/messages/${entity.id}"
         return try {
             val uid = requireUserId()
             require(entity.id.isNotBlank()) { "Message ID must not be blank" }
             require(entity.phoneNumber.isNotBlank() && entity.phoneNumber.length <= 64) { "Invalid phoneNumber" }
             require(entity.text.isNotBlank() && entity.text.length <= 4000) { "Invalid text length" }
 
-            val docRef = db.collection("users").document(uid)
+            val docRef = firestore.collection("users").document(uid)
                 .collection("messages").document(entity.id)
             docPath = docRef.path
 
@@ -148,11 +166,12 @@ class FirestoreSyncRepository(
         state: ProcessingState,
         error: String? = null
     ): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/messages/$messageId"
+        val firestore = db ?: return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/messages/$messageId"
         return try {
             val uid = requireUserId()
             require(messageId.isNotBlank()) { "Message ID must not be blank" }
-            val docRef = db.collection("users").document(uid)
+            val docRef = firestore.collection("users").document(uid)
                 .collection("messages").document(messageId)
             docPath = docRef.path
 
@@ -179,14 +198,15 @@ class FirestoreSyncRepository(
     }
 
     suspend fun upsertWebhook(entity: WebhookEntity): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/webhooks/${entity.id}"
+        val firestore = db ?: return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/webhooks/${entity.id}"
         return try {
             val uid = requireUserId()
             require(entity.id.isNotBlank()) { "Webhook ID must not be blank" }
             require(entity.url.isNotBlank() && entity.url.length <= 500) { "Invalid webhook URL" }
             require(entity.event.isNotBlank() && entity.event.length <= 64) { "Invalid webhook event" }
 
-            val docRef = db.collection("users").document(uid)
+            val docRef = firestore.collection("users").document(uid)
                 .collection("webhooks").document(entity.id)
             docPath = docRef.path
 
@@ -219,11 +239,12 @@ class FirestoreSyncRepository(
     }
 
     suspend fun deleteWebhook(webhookId: String): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/webhooks/$webhookId"
+        val firestore = db ?: return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/webhooks/$webhookId"
         return try {
             val uid = requireUserId()
             require(webhookId.isNotBlank()) { "Webhook ID must not be blank" }
-            val docRef = db.collection("users").document(uid)
+            val docRef = firestore.collection("users").document(uid)
                 .collection("webhooks").document(webhookId)
             docPath = docRef.path
             docRef.delete().await()

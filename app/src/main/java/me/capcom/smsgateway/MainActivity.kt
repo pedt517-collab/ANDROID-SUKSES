@@ -9,6 +9,7 @@ import androidx.credentials.CredentialManager
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
@@ -27,7 +28,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var credentialManager: CredentialManager
 
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth? by lazy {
+        if (FirebaseApp.getApps(this).isNotEmpty()) Firebase.auth else null
+    }
     private val firestoreSync: FirestoreSyncRepository by inject()
     private val settings: SettingsHelper by inject()
     private val orchestrator: OrchestratorService by inject()
@@ -47,7 +50,10 @@ class MainActivity : AppCompatActivity() {
         credentialManager = CredentialManager.create(this)
 
         binding.bottomNavigation.setOnItemSelectedListener { item ->
-            if (auth.currentUser == null) return@setOnItemSelectedListener false
+            val currentAuth = auth
+            if (currentAuth != null && currentAuth.currentUser == null) {
+                return@setOnItemSelectedListener false
+            }
             selectedNavId = item.itemId
             when (item.itemId) {
                 R.id.nav_home -> showFragment(HomeFragment())
@@ -58,21 +64,31 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        updateAuthUi(auth.currentUser?.uid)
+        val currentAuth = auth
+        if (currentAuth == null) {
+            binding.bottomNavigation.visibility = View.VISIBLE
+            if (savedInstanceState == null) {
+                binding.bottomNavigation.selectedItemId = selectedNavId
+                showFragment(HomeFragment())
+            }
+            invalidateOptionsMenu()
+        } else {
+            updateAuthUi(currentAuth.currentUser?.uid)
+        }
     }
 
     override fun onStart() {
         super.onStart()
-        auth.addAuthStateListener(authStateListener)
+        auth?.addAuthStateListener(authStateListener)
     }
 
     override fun onStop() {
-        auth.removeAuthStateListener(authStateListener)
+        auth?.removeAuthStateListener(authStateListener)
         super.onStop()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        if (auth.currentUser != null) {
+        if (auth?.currentUser != null) {
             menuInflater.inflate(R.menu.top_app_bar_menu, menu)
             return true
         }
@@ -100,6 +116,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateAuthUi(uid: String?) {
+        if (auth == null) return
         if (uid.isNullOrBlank()) {
             if (activeUserId != null || supportFragmentManager.findFragmentById(R.id.fragmentContainer) !is AuthFragment) {
                 activeUserId = null

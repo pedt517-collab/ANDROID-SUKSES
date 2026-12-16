@@ -1,6 +1,9 @@
 package me.capcom.smsgateway
 
 import android.app.Application
+import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import me.capcom.smsgateway.data.AppDatabase
 import me.capcom.smsgateway.modules.events.EventBus
@@ -37,9 +40,15 @@ class App : Application() {
         single { LogsService(get()) }
         single {
             val context: android.content.Context = get()
-            FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+            val hasFirebase = FirebaseApp.getApps(context).isNotEmpty()
+            val db = if (hasFirebase) {
+                FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+            } else {
+                null
+            }
+            val auth = if (hasFirebase) Firebase.auth else null
+            FirestoreSyncRepository(db, auth)
         }
-        single { FirestoreSyncRepository(get<FirebaseFirestore>()) }
         single { WebhookService(get(), get(), get(), get()) }
         single { SmsService(get(), get(), get(), get(), get(), get(), get()) }
         single { OrchestratorService(get(), get(), get()) }

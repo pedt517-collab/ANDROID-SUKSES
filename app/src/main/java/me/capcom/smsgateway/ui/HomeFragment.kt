@@ -136,7 +136,11 @@ class HomeFragment : Fragment() {
 
         binding.switchLocalServer.isChecked = settings.localServerEnabled
         binding.switchCloudServer.isChecked = settings.cloudServerEnabled
-        val userEmail = com.google.firebase.Firebase.auth.currentUser?.email
+        val userEmail = if (com.google.firebase.FirebaseApp.getApps(requireContext()).isNotEmpty()) {
+            com.google.firebase.Firebase.auth.currentUser?.email
+        } else {
+            null
+        }
         val cloudBase = if (settings.cloudServerEnabled) {
             "${getString(R.string.enabled)} (${settings.cloudApiUrl})"
         } else {
