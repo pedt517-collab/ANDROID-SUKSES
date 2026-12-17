@@ -18,6 +18,40 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Debug Keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Setup Google Services
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.google-services-json }}
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+              if printf '%s' "$GOOGLE_SERVICES_JSON" | grep -q '"project_info"'; then
+                printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+              else
+                printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+              fi
+            else
+              echo "::error::app/google-services.json is missing. Add the 'google-services-json' secret in GitHub repository Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+          fi
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
