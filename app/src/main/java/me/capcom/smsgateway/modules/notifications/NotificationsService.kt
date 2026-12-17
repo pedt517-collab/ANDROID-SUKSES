@@ -57,5 +57,6 @@ class NotificationsService(private val context: Context) {
         const val NOTIFICATION_ID_WEB = 1001
         const val NOTIFICATION_ID_SSE = 1002
         const val NOTIFICATION_ID_PING = 1003
+        const val NOTIFICATION_ID_TELEGRAM = 1004
     }
 }

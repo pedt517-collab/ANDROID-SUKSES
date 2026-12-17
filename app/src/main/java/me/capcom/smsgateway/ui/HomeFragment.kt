@@ -22,12 +22,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import me.capcom.smsgateway.R
 import me.capcom.smsgateway.databinding.DialogSendSmsBinding
+import me.capcom.smsgateway.databinding.DialogTelegramConfigBinding
 import me.capcom.smsgateway.databinding.FragmentHomeBinding
 import me.capcom.smsgateway.modules.events.EventBus
 import me.capcom.smsgateway.modules.localserver.WebService
 import me.capcom.smsgateway.modules.messages.SmsService
 import me.capcom.smsgateway.modules.orchestrator.OrchestratorService
 import me.capcom.smsgateway.modules.settings.SettingsHelper
+import me.capcom.smsgateway.modules.telegram.TelegramForegroundService
 import org.koin.android.ext.android.inject
 
 class HomeFragment : Fragment() {
@@ -38,6 +40,8 @@ class HomeFragment : Fragment() {
     private val eventBus: EventBus by inject()
     private val orchestrator: OrchestratorService by inject()
     private val smsService: SmsService by inject()
+
+    private var isUpdatingSwitches = false
 
     private val requiredPermissions = arrayOf(
         Manifest.permission.SEND_SMS,
@@ -69,8 +73,7 @@ class HomeFragment : Fragment() {
         }
 
         binding.buttonToggleGateway.setOnClickListener {
-            val running = eventBus.localServerRunning.value || eventBus.cloudServerRunning.value
-            if (running) {
+            if (isAnyServiceRunning()) {
                 orchestrator.stop()
             } else {
                 orchestrator.start()
@@ -81,11 +84,40 @@ class HomeFragment : Fragment() {
             showSendDialog()
         }
 
+        binding.switchTelegramBot.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSwitches) return@setOnCheckedChangeListener
+            if (isChecked && settings.telegramBotToken.isBlank()) {
+                isUpdatingSwitches = true
+                binding.switchTelegramBot.isChecked = false
+                isUpdatingSwitches = false
+                showTelegramConfigDialog(enableAfterSave = true)
+                return@setOnCheckedChangeListener
+            }
+            settings.telegramEnabled = isChecked
+            if (isChecked && settings.telegramBotToken.isNotBlank()) {
+                ContextCompat.startForegroundService(
+                    requireContext(),
+                    Intent(requireContext(), TelegramForegroundService::class.java)
+                )
+            } else if (!isChecked) {
+                requireContext().stopService(
+                    Intent(requireContext(), TelegramForegroundService::class.java)
+                )
+            }
+            refreshUi()
+        }
+
+        binding.buttonConfigureTelegram.setOnClickListener {
+            showTelegramConfigDialog(enableAfterSave = true)
+        }
+
         binding.switchLocalServer.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSwitches) return@setOnCheckedChangeListener
             settings.localServerEnabled = isChecked
         }
 
         binding.switchCloudServer.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSwitches) return@setOnCheckedChangeListener
             settings.cloudServerEnabled = isChecked
             refreshUi()
         }
@@ -110,10 +142,15 @@ class HomeFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            combine(eventBus.localServerRunning, eventBus.cloudServerRunning) { local, cloud ->
-                local || cloud
+            combine(
+                eventBus.localServerRunning,
+                eventBus.cloudServerRunning,
+                eventBus.telegramBotRunning
+            ) { local, cloud, telegram ->
+                local || cloud || telegram
             }.collect { running ->
                 updateRunningState(running)
+                updateTelegramStatusText()
             }
         }
 
@@ -126,6 +163,11 @@ class HomeFragment : Fragment() {
         updatePermissionBanner()
     }
 
+    private fun isAnyServiceRunning(): Boolean =
+        eventBus.localServerRunning.value ||
+            eventBus.cloudServerRunning.value ||
+            eventBus.telegramBotRunning.value
+
     private fun refreshUi() {
         val ip = WebService.getLocalIpAddress() ?: "127.0.0.1"
         val port = settings.localServerPort
@@ -134,8 +176,12 @@ class HomeFragment : Fragment() {
         binding.textUsername.text = settings.localServerUsername
         binding.textPassword.text = settings.localServerPassword
 
+        isUpdatingSwitches = true
+        binding.switchTelegramBot.isChecked = settings.telegramEnabled
         binding.switchLocalServer.isChecked = settings.localServerEnabled
         binding.switchCloudServer.isChecked = settings.cloudServerEnabled
+        isUpdatingSwitches = false
+
         val userEmail = if (com.google.firebase.FirebaseApp.getApps(requireContext()).isNotEmpty()) {
             com.google.firebase.Firebase.auth.currentUser?.email
         } else {
@@ -151,7 +197,20 @@ class HomeFragment : Fragment() {
         } else {
             cloudBase
         }
-        updateRunningState(eventBus.localServerRunning.value || eventBus.cloudServerRunning.value)
+        updateTelegramStatusText()
+        updateRunningState(isAnyServiceRunning())
+    }
+
+    private fun updateTelegramStatusText() {
+        if (_binding == null) return
+        val token = settings.telegramBotToken
+        val chatId = settings.telegramChatId
+        val runningSuffix = if (eventBus.telegramBotRunning.value) " (${getString(R.string.enabled)})" else ""
+        binding.textTelegramStatus.text = when {
+            token.isBlank() -> getString(R.string.telegram_not_configured)
+            chatId.isBlank() -> "${getString(R.string.telegram_chat_id_pending)}$runningSuffix"
+            else -> "${getString(R.string.telegram_configured_summary, chatId)}$runningSuffix"
+        }
     }
 
     private fun updateRunningState(running: Boolean) {
@@ -178,6 +237,45 @@ class HomeFragment : Fragment() {
             ContextCompat.checkSelfPermission(requireContext(), it) == PackageManager.PERMISSION_GRANTED
         }
         binding.cardPermissions.visibility = if (allGranted) View.GONE else View.VISIBLE
+    }
+
+    private fun showTelegramConfigDialog(enableAfterSave: Boolean) {
+        val dialogBinding = DialogTelegramConfigBinding.inflate(layoutInflater)
+        dialogBinding.editTelegramToken.setText(settings.telegramBotToken)
+        dialogBinding.editTelegramChatId.setText(settings.telegramChatId)
+        dialogBinding.switchTelegramForward.isChecked = settings.telegramForwardIncoming
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.telegram_dialog_title)
+            .setView(dialogBinding.root)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.telegram_save) { _, _ ->
+                val token = dialogBinding.editTelegramToken.text?.toString()?.trim().orEmpty()
+                val chatId = dialogBinding.editTelegramChatId.text?.toString()?.trim().orEmpty()
+                val forward = dialogBinding.switchTelegramForward.isChecked
+
+                if (token.isEmpty()) {
+                    Toast.makeText(requireContext(), R.string.telegram_token_required, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                settings.telegramBotToken = token
+                settings.telegramChatId = chatId
+                settings.telegramForwardIncoming = forward
+                if (enableAfterSave) {
+                    settings.telegramEnabled = true
+                }
+
+                if (settings.telegramEnabled) {
+                    val intent = Intent(requireContext(), TelegramForegroundService::class.java)
+                    requireContext().stopService(intent)
+                    orchestrator.start()
+                }
+
+                Toast.makeText(requireContext(), R.string.telegram_saved, Toast.LENGTH_SHORT).show()
+                refreshUi()
+            }
+            .show()
     }
 
     private fun showSendDialog() {

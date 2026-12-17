@@ -83,4 +83,29 @@ class SettingsHelper(context: Context) {
     var fcmToken: String?
         get() = prefs.getString("cloud_server.fcm_token", null)
         set(value) = prefs.edit().putString("cloud_server.fcm_token", value).apply()
+
+    var telegramEnabled: Boolean
+        get() = prefs.getBoolean("telegram.enabled", false)
+        set(value) = prefs.edit().putBoolean("telegram.enabled", value).apply()
+
+    var telegramBotToken: String
+        get() = prefs.getString("telegram.bot_token", "")?.trim().orEmpty()
+        set(value) = prefs.edit().putString("telegram.bot_token", value.trim()).apply()
+
+    var telegramChatId: String
+        get() = prefs.getString("telegram.chat_id", "")?.trim().orEmpty()
+        set(value) = prefs.edit().putString("telegram.chat_id", value.trim()).apply()
+
+    var telegramForwardIncoming: Boolean
+        get() = prefs.getBoolean("telegram.forward_incoming", true)
+        set(value) = prefs.edit().putBoolean("telegram.forward_incoming", value).apply()
+
+    var telegramLastUpdateId: Long
+        get() = prefs.getLong("telegram.last_update_id", 0L)
+        set(value) = prefs.edit().putLong("telegram.last_update_id", value).apply()
+
+    fun allowedTelegramChatIds(): Set<Long> =
+        telegramChatId.split(",", ";", " ", "\n")
+            .mapNotNull { it.trim().toLongOrNull() }
+            .toSet()
 }

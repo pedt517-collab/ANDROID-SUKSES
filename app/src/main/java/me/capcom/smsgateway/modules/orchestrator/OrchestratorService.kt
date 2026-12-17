@@ -11,6 +11,7 @@ import me.capcom.smsgateway.modules.ping.services.PingForegroundService
 import me.capcom.smsgateway.modules.receiver.MessagesReceiver
 import me.capcom.smsgateway.modules.receiver.MmsReceiver
 import me.capcom.smsgateway.modules.settings.SettingsHelper
+import me.capcom.smsgateway.modules.telegram.TelegramForegroundService
 import me.capcom.smsgateway.modules.webhooks.WebhookService
 
 class OrchestratorService(
@@ -25,6 +26,9 @@ class OrchestratorService(
         if (settings.cloudServerEnabled) {
             ContextCompat.startForegroundService(context, Intent(context, SSEForegroundService::class.java))
         }
+        if (settings.telegramEnabled && settings.telegramBotToken.isNotBlank()) {
+            ContextCompat.startForegroundService(context, Intent(context, TelegramForegroundService::class.java))
+        }
         if (settings.pingIntervalSeconds > 0) {
             ContextCompat.startForegroundService(context, Intent(context, PingForegroundService::class.java))
         }
@@ -35,6 +39,7 @@ class OrchestratorService(
     fun stop() {
         context.stopService(Intent(context, WebService::class.java))
         context.stopService(Intent(context, SSEForegroundService::class.java))
+        context.stopService(Intent(context, TelegramForegroundService::class.java))
         context.stopService(Intent(context, PingForegroundService::class.java))
         setReceiversEnabled(false)
     }

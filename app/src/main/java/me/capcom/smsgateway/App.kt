@@ -13,6 +13,7 @@ import me.capcom.smsgateway.modules.messages.SmsService
 import me.capcom.smsgateway.modules.notifications.NotificationsService
 import me.capcom.smsgateway.modules.orchestrator.OrchestratorService
 import me.capcom.smsgateway.modules.settings.SettingsHelper
+import me.capcom.smsgateway.modules.telegram.TelegramBotClient
 import me.capcom.smsgateway.modules.webhooks.WebhookService
 import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
@@ -38,6 +39,7 @@ class App : Application() {
         single { EventBus() }
         single { NotificationsService(get()) }
         single { LogsService(get()) }
+        single { TelegramBotClient() }
         single {
             val context: android.content.Context = get()
             val hasFirebase = FirebaseApp.getApps(context).isNotEmpty()

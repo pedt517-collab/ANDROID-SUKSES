@@ -73,4 +73,26 @@
     <string name="sign_in_with_google">Sign in with Google</string>
     <string name="sign_out">Sign out</string>
     <string name="signed_in_as">Signed in as %1$s</string>
+
+    <string name="telegram_bot">Telegram Bot Remote</string>
+    <string name="telegram_configure">Configure Bot</string>
+    <string name="telegram_dialog_title">Telegram Bot Setup</string>
+    <string name="hint_telegram_bot_token">Bot Token (from @BotFather)</string>
+    <string name="hint_telegram_chat_id">Allowed Chat ID (e.g. 123456789)</string>
+    <string name="telegram_forward_incoming_label">Forward incoming SMS to Telegram</string>
+    <string name="telegram_save">Save</string>
+    <string name="telegram_saved">Telegram Bot settings saved</string>
+    <string name="telegram_token_required">Enter Telegram Bot Token first</string>
+    <string name="telegram_not_configured">Not configured — tap Configure Bot</string>
+    <string name="telegram_configured_summary">Bot ready · Chat ID: %1$s</string>
+    <string name="telegram_chat_id_pending">Token set · Send /id to your bot to get Chat ID</string>
+    <string name="notification_telegram_text">Telegram remote control active</string>
+
+    <string name="settings_category_telegram">Telegram Bot Remote</string>
+    <string name="settings_telegram_enabled_title">Enable Telegram Bot</string>
+    <string name="settings_telegram_token_title">Bot Token</string>
+    <string name="settings_telegram_chat_id_title">Allowed Chat ID(s)</string>
+    <string name="settings_telegram_chat_id_summary">Comma-separated Telegram Chat IDs allowed to control this device</string>
+    <string name="settings_telegram_forward_title">Forward Incoming SMS</string>
+    <string name="settings_telegram_forward_summary">Automatically forward received SMS messages to Telegram</string>
 </resources>

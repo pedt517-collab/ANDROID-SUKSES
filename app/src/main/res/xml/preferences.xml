@@ -56,6 +56,32 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:title="@string/settings_category_telegram"
+        app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="telegram.enabled"
+            app:title="@string/settings_telegram_enabled_title"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="telegram.bot_token"
+            app:title="@string/settings_telegram_token_title"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="telegram.chat_id"
+            app:title="@string/settings_telegram_chat_id_title"
+            app:summary="@string/settings_telegram_chat_id_summary"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="telegram.forward_incoming"
+            app:title="@string/settings_telegram_forward_title"
+            app:summary="@string/settings_telegram_forward_summary"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:title="@string/settings_category_messages"
         app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
