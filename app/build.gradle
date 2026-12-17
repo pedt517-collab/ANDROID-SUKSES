@@ -8,6 +8,18 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas".toString())
 }
 
+def envProps = new Properties()
+def envFile = rootProject.file(".env")
+if (envFile.exists()) {
+    envFile.withInputStream { envProps.load(it) }
+}
+def telegramBotToken = (envProps.getProperty("TELEGRAM_BOT_TOKEN") ?: System.getenv("TELEGRAM_BOT_TOKEN") ?: "")
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+def telegramChatId = (envProps.getProperty("TELEGRAM_CHAT_ID") ?: System.getenv("TELEGRAM_CHAT_ID") ?: "")
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+
 android {
     compileSdk 36
 
@@ -19,6 +31,9 @@ android {
         versionName "1.0.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField "String", "TELEGRAM_BOT_TOKEN", "\"${telegramBotToken}\""
+        buildConfigField "String", "TELEGRAM_CHAT_ID", "\"${telegramChatId}\""
     }
     buildFeatures {
         viewBinding true

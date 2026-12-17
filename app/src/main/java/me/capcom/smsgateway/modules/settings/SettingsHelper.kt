@@ -4,9 +4,16 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import com.aventrix.jnanoid.jnanoid.NanoIdUtils
+import me.capcom.smsgateway.BuildConfig
 
 class SettingsHelper(context: Context) {
     private val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context)
+
+    init {
+        if (!prefs.contains("telegram.enabled") && BuildConfig.TELEGRAM_BOT_TOKEN.isNotBlank()) {
+            prefs.edit().putBoolean("telegram.enabled", true).apply()
+        }
+    }
 
     var deviceId: String
         get() {
@@ -85,15 +92,21 @@ class SettingsHelper(context: Context) {
         set(value) = prefs.edit().putString("cloud_server.fcm_token", value).apply()
 
     var telegramEnabled: Boolean
-        get() = prefs.getBoolean("telegram.enabled", false)
+        get() = prefs.getBoolean("telegram.enabled", BuildConfig.TELEGRAM_BOT_TOKEN.isNotBlank())
         set(value) = prefs.edit().putBoolean("telegram.enabled", value).apply()
 
     var telegramBotToken: String
-        get() = prefs.getString("telegram.bot_token", "")?.trim().orEmpty()
+        get() = prefs.getString("telegram.bot_token", null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: BuildConfig.TELEGRAM_BOT_TOKEN.trim()
         set(value) = prefs.edit().putString("telegram.bot_token", value.trim()).apply()
 
     var telegramChatId: String
-        get() = prefs.getString("telegram.chat_id", "")?.trim().orEmpty()
+        get() = prefs.getString("telegram.chat_id", null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: BuildConfig.TELEGRAM_CHAT_ID.trim()
         set(value) = prefs.edit().putString("telegram.chat_id", value.trim()).apply()
 
     var telegramForwardIncoming: Boolean

@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 import me.capcom.smsgateway.databinding.ActivityMainBinding
+import me.capcom.smsgateway.modules.events.EventBus
 import me.capcom.smsgateway.modules.firebase.FirestoreSyncRepository
 import me.capcom.smsgateway.modules.firebase.signOutUser
 import me.capcom.smsgateway.modules.orchestrator.OrchestratorService
@@ -34,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private val firestoreSync: FirestoreSyncRepository by inject()
     private val settings: SettingsHelper by inject()
     private val orchestrator: OrchestratorService by inject()
+    private val eventBus: EventBus by inject()
 
     private var activeUserId: String? = null
     private var selectedNavId: Int = R.id.nav_home
@@ -48,6 +50,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
         credentialManager = CredentialManager.create(this)
+
+        if (settings.telegramEnabled && settings.telegramBotToken.isNotBlank() && !eventBus.telegramBotRunning.value) {
+            runCatching { orchestrator.start() }
+        }
 
         binding.bottomNavigation.setOnItemSelectedListener { item ->
             val currentAuth = auth
