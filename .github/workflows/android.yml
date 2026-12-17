@@ -37,7 +37,7 @@ jobs:
 
       - name: Setup Google Services
         env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.google-services-json }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ ! -f app/google-services.json ]; then
             if [ -n "$GOOGLE_SERVICES_JSON" ]; then
@@ -47,7 +47,7 @@ jobs:
                 printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
               fi
             else
-              echo "::error::app/google-services.json is missing. Add the 'google-services-json' secret in GitHub repository Settings -> Secrets and variables -> Actions."
+              echo "::error::app/google-services.json is missing. Add the 'GOOGLE_SERVICES_JSON' secret in GitHub repository Settings -> Secrets and variables -> Actions."
               exit 1
             fi
           fi
